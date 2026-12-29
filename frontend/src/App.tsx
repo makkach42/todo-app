@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
+import Modal from './Modal'
 
 interface Task {
-  done: boolean,
+  id?: string
+  done?: boolean,
   the_task: string,
 }
 
-const API_URL = "http://localhost:8000";
-
-export async function customFetch<T>(endpoint: string): Promise<T> {
-  const res = await fetch(`${API_URL}${endpoint}`);
+export async function customFetch<T>(endpoint: string, options?: RequestInit): Promise<T> {
+  const res = await fetch(`http://localhost:8000${endpoint}`, options);
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json();
 }
@@ -19,39 +19,61 @@ export function showToast(err: unknown) {
 }
 
 function App() {
-
   const [add, setAdd] = useState(false)
-  const [del, setDelete] = useState(false)
+  const [refresh, setRefresh] = useState(0)
   const [tasks, setTasks] = useState<Task[]>([])
-
 
   useEffect(() => {
     let cancelled = false;
-    customFetch("/api/get_tasks")
-    .then((res) => {
-      if (!cancelled)
-        setTasks(res)
-    })
-    .catch((err) => {
-      showToast(err)
-    })
-    return () => {cancelled = true}
-  }, [])
+    customFetch<Task[]>("/todos/")
+      .then((res) => {
+        if (!cancelled)
+          setTasks(res)
+      })
+      .catch((err) => {
+        showToast(err)
+      })
+    return () => { cancelled = true }
+  }, [refresh])
 
   return (
     <>
-    <main className="todo">
-      <h1>Todo</h1>
-      <div className="flex gap-3 justify-end pr-3 pt-5">
-        <button className="border-2 rounded-full p-2 hover:bg-purple-500 hover:text-green-300 hover:border-text-green-300">+Add</button>
-        <button className="border-2 rounded-full p-2 hover:bg-purple-500 hover:text-green-300 hover:border-text-green-300">-Delete</button>
-      </div>
-      <h3 className='flex p-9'>list of tasks:</h3>
-      {tasks.length === 0 ? (<p>nothing to be displayed</p>) : (tasks.map((todo) => {
-        <li>todo.the_task</li>
-      }))}
-
-    </main>
+      <main className="todo">
+        <h1>Todo</h1>
+        <div className="flex gap-3 justify-end pr-5 pt-5">
+          <button className="border-2 rounded-full p-2 hover:bg-gray-500 hover:text-gray-900" onClick={() => { setAdd(true) }}>+Add</button>
+        </div>
+        <h3 className='flex p-9'>list of tasks:</h3>
+        {add && <Modal onSaved={() => setRefresh(refresh + 1)} onClose={() => setAdd(false)} />}
+        <div className='border-2 pt-4 pb-4 m-6 rounded-2xl'>
+          {tasks.length === 0 ? (<p className='flex justify-center'>nothing to be displayed</p>) : (
+            <ul>{tasks.map((t, i) => (
+              <li key={i}>
+                <div className="flex items-center mr-5 ml-5 pt-2 pb-2">
+                  <p className='pl-5'>task: {t.the_task}</p>
+                  <div className="flex ml-auto pr-4 gap-1">
+                    <button className="border-2 rounded-2xl p-1 hover:bg-gray-500 hover:text-gray-900" onClick={async () => {
+                      try {
+                        await customFetch("/todos/", {
+                          method: "DELETE",
+                          headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify(`${t.id}`)
+                        })
+                        setRefresh(refresh + 1);
+                      }
+                      catch (err) {
+                        showToast(err)
+                      }
+                    }}>delete</button>
+                    <button className='border-2 rounded-2xl p-1 hover:bg-gray-500 hover:text-gray-900'>edit</button>
+                  </div>
+                </div>
+                {i < tasks.length - 1 && (<div className="mx-auto w-7/8 border-b border-gray-700" />)}
+              </li>
+            ))}
+            </ul>)}
+        </div>
+      </main>
     </>
   )
 }
