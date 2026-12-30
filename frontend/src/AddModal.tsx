@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { customFetch, showToast } from "./App";
 
-interface ModalProps {
+interface AddModalProps {
   onClose: () => void;
   onSaved: () => void;
 }
 
-function Modal({ onClose, onSaved }: ModalProps) {
+function AddModal({ onClose, onSaved }: AddModalProps) {
   const [newTask, setNewTask] = useState("");
 
   return (
@@ -48,7 +48,7 @@ function Modal({ onClose, onSaved }: ModalProps) {
         <div className="flex justify-end gap-2">
           <button
             type="button"
-            className="rounded-full border-2 px-4 py-1"
+            className="rounded-full border-2 px-4 py-1 hover:bg-gray-500 hover:text-gray-900"
             onClick={onClose}
           >
             Cancel
@@ -65,4 +65,4 @@ function Modal({ onClose, onSaved }: ModalProps) {
   );
 }
 
-export default Modal;
+export default AddModal;
